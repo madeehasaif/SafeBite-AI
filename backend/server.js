@@ -8,8 +8,29 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 
-app.use(cors());
+// Behind a host like Render there is a proxy in front of the app; this makes req.ip the real visitor address.
+app.set("trust proxy", 1);
+
+// FRONTEND_URL (set when deployed) = the address(es) of your website; only they may call this API.
+// Left empty on your own computer, so local development works exactly as before.
+const FRONTEND_URLS = (process.env.FRONTEND_URL || "")
+  .split(",").map((u) => u.trim().replace(/\/$/, "")).filter(Boolean);
+app.use(cors(FRONTEND_URLS.length ? { origin: FRONTEND_URLS } : undefined));
 app.use(express.json({ limit: "1mb" }));
+
+// Simple per-visitor limit so a public backend cannot use up your Gemini quota (30 AI requests / 10 minutes).
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_HITS = Number(process.env.RATE_LIMIT_MAX) || 30;
+const hits = new Map();
+setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (v.reset < now) hits.delete(k); }, 60 * 1000).unref();
+app.use("/api", (req, res, next) => {
+  const now = Date.now();
+  const rec = hits.get(req.ip);
+  if (!rec || rec.reset < now) { hits.set(req.ip, { count: 1, reset: now + WINDOW_MS }); return next(); }
+  if (++rec.count > MAX_HITS)
+    return res.status(429).json({ error: "You've made a lot of requests in a short time. Please wait a few minutes and try again.", code: "RATE_LIMIT" });
+  next();
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),

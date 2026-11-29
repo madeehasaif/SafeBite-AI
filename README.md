@@ -187,7 +187,7 @@ The website is responsive and works on phones, tablets and desktops:
 
 Optional, to try it on your own phone while developing (same Wi-Fi): run `npm.cmd run dev -- --host` in the `frontend` folder and open the **Network** address it prints.
 
-When you deploy the website to a hosting service, the host provides the **HTTPS** link automatically.
+When you deploy the website to a hosting service, the host provides the **HTTPS** link automatically. See **DEPLOY.md** for step-by-step deployment (GitHub, Render, Vercel).
 
 ## 🔐 Environment Variables and Security
 

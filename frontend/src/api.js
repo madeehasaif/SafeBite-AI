@@ -1,9 +1,12 @@
+// Empty while developing (Vite forwards /api to your local backend). When deployed, set VITE_API_URL to the backend's address.
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
 async function request(url, options) {
   let res;
   try {
-    res = await fetch(url, options);
+    res = await fetch(API_BASE + url, options);
   } catch {
-    throw new Error("Cannot reach the SafeBite backend. Make sure the backend is running (npm.cmd start in the backend folder).");
+    throw new Error("Cannot reach the SafeBite backend. The server may be waking up (this can take about a minute on free hosting) - please try again shortly.");
   }
   let data = null;
   try { data = await res.json(); } catch { /* ignore */ }
